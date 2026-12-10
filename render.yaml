@@ -26,7 +26,7 @@ services:
       # URL pública do serviço, sem barra final (ex.: https://synap-kid.onrender.com).
       # Usada na proteção CSRF por Origin: precisa ser idêntica à origem do navegador.
       - key: APP_URL
-        sync: false
+        value: https://synap-kid.onrender.com
       # Admin inicial (opcional, lido pelo seed; sem valores, nenhum admin é criado).
       - key: ADMIN_EMAIL
         sync: false
