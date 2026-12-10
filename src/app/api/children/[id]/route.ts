@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { route, body, ownChild } from "@/lib/api";
 import { audit } from "@/lib/audit";
-import { childSchema } from "../route";
+import { childSchema } from "@/lib/child-schema";
 
 export const GET = route(["RESPONSIBLE"], async (_r, u, p) => ownChild(u, p.id));
 export const PATCH = route(["RESPONSIBLE"], async (req, u, p) => {

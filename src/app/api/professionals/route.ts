@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   const like = (f: string) => (q.get(f) ? { contains: q.get(f)!.slice(0, 80), mode: "insensitive" as const } : undefined);
   const rows = await db.professionalProfile.findMany({
     where: { user: { status: "ACTIVE" }, specialty: like("specialty"), city: like("city"), state: like("state"), modality: like("modality"), ...(q.get("verified") === "1" && { verification: "APPROVED" }) },
-    include: { user: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 60,
+    include: { user: { select: { name: true } } }, orderBy: { user: { createdAt: "desc" } }, take: 60,
   });
   // e-mail da conta nunca é exposto; apenas o contato que o profissional escolheu divulgar.
   rows.sort((a, b) => Number(b.verification === "APPROVED") - Number(a.verification === "APPROVED"));

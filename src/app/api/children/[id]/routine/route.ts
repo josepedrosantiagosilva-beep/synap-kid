@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { route, body, ownChild } from "@/lib/api";
 
-export async function routineOf(childId: string) {
+async function routineOf(childId: string) {
   return (await db.routine.findFirst({ where: { childId } })) ?? db.routine.create({ data: { childId, name: "Rotina diária" } });
 }
 export const GET = route(["RESPONSIBLE"], async (_r, u, p) => {

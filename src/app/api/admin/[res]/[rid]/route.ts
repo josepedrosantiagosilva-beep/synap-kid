@@ -2,7 +2,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { route, body, Http } from "@/lib/api";
 import { audit } from "@/lib/audit";
-import { resOf } from "../route";
+import { resOf } from "@/lib/admin-resources";
 
 const st = z.object({ status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]) });
 export const PATCH = route(["ADMIN"], async (req, u, p) => {
