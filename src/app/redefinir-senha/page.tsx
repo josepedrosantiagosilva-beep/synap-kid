@@ -1,0 +1,1 @@
+import { Reset } from "@/components/ResetForms"; export default function P({searchParams}:{searchParams:{token?:string}}){return <main id="main" className="px-6"><Reset token={searchParams.token??""}/></main>}

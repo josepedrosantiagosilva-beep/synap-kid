@@ -1,0 +1,8 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-soft text-ink antialiased; font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+.btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-2xl px-5 font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue; }
+.btn-primary { @apply btn bg-brand-blue text-white hover:brightness-110 active:scale-[.98]; }
+.btn-ghost { @apply btn bg-white text-ink shadow-sm hover:shadow; }
+.card { @apply rounded-3xl bg-white p-6 shadow-[0_4px_20px_rgba(38,52,74,.07)]; }
+.field { @apply min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/30; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

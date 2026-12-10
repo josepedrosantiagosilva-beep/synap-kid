@@ -1,0 +1,323 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESPONSIBLE
+  PROFESSIONAL
+  ADMIN
+}
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  APPROVED
+  REJECTED
+}
+enum PermissionStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  REVOKED
+}
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  sessions     Session[]
+  responsible  ResponsibleProfile?
+  professional ProfessionalProfile?
+  subscriptions UserSubscription[]
+  notifications Notification[]
+  resetTokens  PasswordResetToken[]
+  @@index([role, status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ResponsibleProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  consentAt     DateTime
+  consentVersion String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  children      ChildResponsible[]
+}
+
+model ProfessionalProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  specialty    String
+  bio          String?
+  education    String?
+  registryNumber String?
+  photoUrl     String?
+  city         String?
+  state        String?
+  modality     String?
+  contactInfo  String?
+  verification VerificationStatus @default(UNVERIFIED)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifications ProfessionalVerification[]
+  permissions  ChildProfessionalPermission[]
+  @@index([specialty, city, state, verification])
+}
+
+model ProfessionalVerification {
+  id             String   @id @default(cuid())
+  professionalId String
+  status         VerificationStatus @default(PENDING)
+  documentUrl    String?
+  reviewedById   String?
+  reviewNote     String?
+  createdAt      DateTime @default(now())
+  reviewedAt     DateTime?
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+}
+
+model Child {
+  id           String   @id @default(cuid())
+  name         String
+  birthDate    DateTime
+  photoUrl     String?
+  notes        String?
+  commPrefs    Json?
+  routinePrefs Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+  responsibles ChildResponsible[]
+  permissions  ChildProfessionalPermission[]
+  achievements ChildAchievement[]
+  observations ChildObservation[]
+  activities   ChildActivity[]
+  routines     Routine[]
+  customCards  ChildCustomCard[]
+  completions  ActivityCompletion[]
+}
+
+model ChildResponsible {
+  childId       String
+  responsibleId String
+  legalConsentAt DateTime
+  child         Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  responsible   ResponsibleProfile @relation(fields: [responsibleId], references: [id], onDelete: Cascade)
+  @@id([childId, responsibleId])
+}
+
+model ChildProfessionalPermission {
+  id             String   @id @default(cuid())
+  childId        String
+  professionalId String
+  status         PermissionStatus @default(PENDING)
+  canViewAchievements  Boolean @default(false)
+  canViewObservations  Boolean @default(false)
+  canViewActivities    Boolean @default(false)
+  canViewRoutine       Boolean @default(false)
+  createdAt      DateTime @default(now())
+  respondedAt    DateTime?
+  revokedAt      DateTime?
+  child          Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  professional   ProfessionalProfile @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  @@index([childId, professionalId, status])
+}
+
+model ChildAchievement {
+  id          String   @id @default(cuid())
+  childId     String
+  title       String
+  description String?
+  imageUrl    String?
+  date        DateTime
+  createdAt   DateTime @default(now())
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId, date])
+}
+
+model ChildObservation {
+  id        String   @id @default(cuid())
+  childId   String
+  authorId  String
+  content   String
+  date      DateTime
+  createdAt DateTime @default(now())
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId, date])
+}
+
+model ChildActivity {
+  id        String   @id @default(cuid())
+  childId   String
+  title     String
+  notes     String?
+  date      DateTime
+  createdAt DateTime @default(now())
+  child     Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  @@index([childId, date])
+}
+
+model Routine {
+  id      String @id @default(cuid())
+  childId String
+  name    String
+  child   Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  items   RoutineItem[]
+}
+
+model RoutineItem {
+  id        String  @id @default(cuid())
+  routineId String
+  title     String
+  time      String?
+  imageUrl  String?
+  position  Int
+  done      Boolean @default(false)
+  routine   Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  @@index([routineId, position])
+}
+
+model CommunicationCategory {
+  id    String @id @default(cuid())
+  name  String @unique
+  cards CommunicationCard[]
+}
+
+model CommunicationCard {
+  id         String @id @default(cuid())
+  categoryId String
+  label      String
+  imageUrl   String?
+  category   CommunicationCategory @relation(fields: [categoryId], references: [id])
+}
+
+model ChildCustomCard {
+  id       String @id @default(cuid())
+  childId  String
+  label    String
+  imageUrl String?
+  child    Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+}
+
+model ContentCategory {
+  id       String @id @default(cuid())
+  name     String @unique
+  contents EducationalContent[]
+}
+
+model EducationalContent {
+  id          String   @id @default(cuid())
+  categoryId  String
+  title       String
+  imageUrl    String?
+  body        String
+  author      String?
+  references  String?
+  status      PublishStatus @default(DRAFT)
+  publishedAt DateTime?
+  category    ContentCategory @relation(fields: [categoryId], references: [id])
+  @@index([status, publishedAt])
+}
+
+model EducationalActivity {
+  id                   String @id @default(cuid())
+  title                String
+  description          String
+  category             String
+  imageUrl             String?
+  ageRange             String?
+  guardianInstructions String
+  status               PublishStatus @default(DRAFT)
+  completions          ActivityCompletion[]
+  @@index([status, category])
+}
+
+model ActivityCompletion {
+  id          String   @id @default(cuid())
+  childId     String
+  activityId  String
+  completedAt DateTime @default(now())
+  notes       String?
+  child       Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+  activity    EducationalActivity @relation(fields: [activityId], references: [id])
+}
+
+model SubscriptionPlan {
+  id              String  @id @default(cuid())
+  code            String  @unique
+  name            String
+  maxChildren     Int
+  customCards     Boolean @default(false)
+  extendedHistory Boolean @default(false)
+  subscriptions   UserSubscription[]
+}
+
+model UserSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  planId    String
+  status    String   @default("ACTIVE")
+  startedAt DateTime @default(now())
+  endedAt   DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+  @@index([actorId, createdAt])
+  @@index([action])
+}

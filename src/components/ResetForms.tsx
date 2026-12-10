@@ -1,0 +1,4 @@
+"use client";
+import SingleForm from "./SingleForm";
+export function Forgot() { return <div className="mx-auto mt-10 max-w-md"><h1 className="mb-4 text-2xl font-extrabold">Recuperar senha</h1><SingleForm endpoint="/api/auth/forgot" method="POST" submitLabel="Enviar link" okMessage="Se o e-mail existir, enviaremos as instruções." fields={[{ name: "email", label: "E-mail", type: "email", required: true }]} /></div>; }
+export function Reset({ token }: { token: string }) { return <div className="mx-auto mt-10 max-w-md"><h1 className="mb-4 text-2xl font-extrabold">Nova senha</h1><SingleForm endpoint="/api/auth/reset" method="POST" hidden={{ token }} redirectTo="/login" submitLabel="Redefinir" fields={[{ name: "password", label: "Nova senha (mín. 10 caracteres)", type: "password", required: true }]} /></div>; }
