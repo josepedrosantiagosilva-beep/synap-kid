@@ -1,0 +1,42 @@
+# Render Blueprint — Synap Kid (Next.js 14 + Prisma + PostgreSQL)
+# Docs: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: synap-kid
+    runtime: node
+    plan: free
+    region: virginia # deve ser a mesma região do banco (mais próxima do Brasil)
+    healthCheckPath: / # página estática, não depende do banco
+    # Instala também as devDependencies (typescript, tailwind, prisma, tsx), necessárias ao build.
+    # "npm run build" = "prisma generate && next build" (já definido no package.json).
+    # "prisma migrate deploy" aplica as migrations de prisma/migrations (exige a pasta commitada).
+    # O seed é idempotente (upserts): cria planos FREE/PREMIUM, cartões, categorias e o admin (se informado).
+    # NODE_ENV=production no seed evita as atividades de demonstração em produção.
+    # Plano free não suporta preDeployCommand, por isso migrate e seed ficam no build.
+    buildCommand: npm install --include=dev && npm run build && npx prisma migrate deploy && NODE_ENV=production npm run db:seed
+    startCommand: npm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: synap-kid-db
+          property: connectionString
+      # URL pública do serviço, sem barra final (ex.: https://synap-kid.onrender.com).
+      # Usada na proteção CSRF por Origin: precisa ser idêntica à origem do navegador.
+      - key: APP_URL
+        sync: false
+      # Admin inicial (opcional, lido pelo seed; sem valores, nenhum admin é criado).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: synap-kid-db
+    databaseName: synapkid
+    user: synapkid
+    plan: free
+    region: virginia
+    ipAllowList: [] # somente conexões internas do Render
